@@ -26,13 +26,20 @@ llm:
   price_input_per_million: 2
   price_output_per_million: 10
 
+# branch: the working branch read in every repo or project, plus any
+# release/x.y.z branches. A repo without that branch falls back to its own
+# default branch, so it is not dropped.
 github:
   org: XDLAB-AI
   api_base: https://api.github.com
+  branch: main
 
 gitlab:
   base_url: https://gitlab.com
   group: vgh-code/XdLabsAI-G42
+  # VistaJet works on develop; main is protected and releases do not always
+  # reach it.
+  branch: develop
 
 paths:
   aliases: people/aliases.yaml

@@ -5,13 +5,15 @@ import type { CollectedCommit, FileChange, MergeRef, ReleaseRecord } from "../mo
 import { releaseVersion } from "../model.js";
 import { countUnifiedDiff } from "../noise.js";
 import { inWindow } from "../window.js";
-import { isBotIdentity, isMergeCommit, unionBranches } from "./shared.js";
+import { branchesToScan, isBotIdentity, isMergeCommit, unionBranches } from "./shared.js";
 
 export interface GitlabCollectInput {
   http: HttpClient;
   token: string;
   baseUrl: string;
   group: string;
+  /** Working branch to read; a project without it falls back to its default branch. */
+  branch: string;
   since: Date;
   until: Date;
 }
@@ -35,15 +37,11 @@ export async function collectGitlab(input: GitlabCollectInput): Promise<GitlabCo
   const releases: ReleaseRecord[] = [];
   for (const project of projects) {
     const branches = await listBranches(input, project.id);
-    const wanted = new Set<string>();
-    if (project.defaultBranch) wanted.add(project.defaultBranch);
-    for (const branch of branches) {
-      if (releaseVersion(branch.name)) wanted.add(branch.name);
-    }
-    const ordered = [...wanted].sort((left, right) => {
-      if (left === project.defaultBranch) return -1;
-      if (right === project.defaultBranch) return 1;
-      return left.localeCompare(right);
+    const ordered = branchesToScan({
+      preferred: input.branch,
+      repoDefault: project.defaultBranch,
+      branchNames: branches.map((branch) => branch.name),
+      isRelease: (name) => releaseVersion(name) !== null,
     });
     for (const branch of ordered) {
       const listed = await listCommits(input, project.id, branch);

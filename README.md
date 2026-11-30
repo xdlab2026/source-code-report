@@ -98,9 +98,11 @@ Merge commits and bot commits (Dependabot, Renovate, `github-actions`, logins en
 
 ## What a run collects
 
-GitHub: every repo in `XDLAB-AI`, commits on the default branch and on branches named `release/x.y.z` (exactly three numeric parts, as in `release/1.2.3`). Pull requests are attached when GitHub links the commit.
+GitHub: every repo in `XDLAB-AI`, commits on `main` (`github.branch` in `config/default.yaml`) and on branches named `release/x.y.z` (exactly three numeric parts, as in `release/1.2.3`). Pull requests are attached when GitHub links the commit.
 
-GitLab: every project in the group, including nested groups. Same commit rules. A **production release** is a `release/x.y.z` branch whose tip landed in the window, or a merge request whose source or target is such a branch and whose `merged_at` is in the window. The record stores version, project, timestamp, and the cutter or merger when the payload includes them. GitHub `release/*` branches are collected as commits only. They are not counted as production releases.
+GitLab: every project in the group, including nested groups, commits on `develop` (`gitlab.branch`) and on `release/x.y.z`. VistaJet works on `develop`; `main` is protected and releases do not always reach it, so `main` is not read. Same commit rules.
+
+A repo or project that has no branch with the configured name falls back to its own default branch, so it is still reported. Feature and fix branches are never read; their work counts once it is merged into the working branch. A **production release** is a `release/x.y.z` branch whose tip landed in the window, or a merge request whose source or target is such a branch and whose `merged_at` is in the window. The record stores version, project, timestamp, and the cutter or merger when the payload includes them. GitHub `release/*` branches are collected as commits only. They are not counted as production releases.
 
 Change units are pull requests or merge requests. A commit with no request is its own unit. Classification prefers that request (title, description, meaningful diff) and falls back to the commit.
 

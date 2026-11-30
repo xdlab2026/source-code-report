@@ -201,6 +201,7 @@ export async function runReport(options: RunOptions = {}): Promise<RunResult> {
       token: tokens.githubToken,
       org: config.github.org,
       apiBase: config.github.api_base,
+      branch: config.github.branch,
       since: timeWindow.since,
       until: timeWindow.until,
     });
@@ -210,6 +211,7 @@ export async function runReport(options: RunOptions = {}): Promise<RunResult> {
           token: tokens.gitlabToken,
           baseUrl: config.gitlab.base_url,
           group: config.gitlab.group,
+          branch: config.gitlab.branch,
           since: timeWindow.since,
           until: timeWindow.until,
         })

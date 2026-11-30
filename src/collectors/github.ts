@@ -3,13 +3,15 @@ import type { HttpClient } from "../http.js";
 import { asArray, asRecord, num, shortBody, str } from "../json.js";
 import type { CollectedCommit, FileChange, PullRef } from "../model.js";
 import { releaseVersion } from "../model.js";
-import { githubNextLink, isBotIdentity, isMergeCommit, unionBranches } from "./shared.js";
+import { branchesToScan, githubNextLink, isBotIdentity, isMergeCommit, unionBranches } from "./shared.js";
 
 export interface GithubCollectInput {
   http: HttpClient;
   token: string;
   org: string;
   apiBase: string;
+  /** Working branch to read; a repo without it falls back to its default branch. */
+  branch: string;
   since: Date;
   until: Date;
 }
@@ -26,15 +28,11 @@ export async function collectGithub(input: GithubCollectInput): Promise<Collecte
   const commits = new Map<string, CollectedCommit>();
   for (const repo of repos) {
     const branches = await listBranchNames(input, repo.fullName);
-    const wanted = new Set<string>();
-    if (repo.defaultBranch) wanted.add(repo.defaultBranch);
-    for (const branch of branches) {
-      if (releaseVersion(branch)) wanted.add(branch);
-    }
-    const ordered = [...wanted].sort((left, right) => {
-      if (left === repo.defaultBranch) return -1;
-      if (right === repo.defaultBranch) return 1;
-      return left.localeCompare(right);
+    const ordered = branchesToScan({
+      preferred: input.branch,
+      repoDefault: repo.defaultBranch,
+      branchNames: branches,
+      isRelease: (name) => releaseVersion(name) !== null,
     });
     for (const branch of ordered) {
       const listed = await listCommits(input, repo.fullName, branch);

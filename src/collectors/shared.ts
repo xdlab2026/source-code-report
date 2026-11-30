@@ -25,6 +25,19 @@ function isSystemAccount(input: { login?: string | null; email?: string | null; 
   });
 }
 
+// Branches to read in one repo: the configured working branch (or the repo's
+// own default when that branch does not exist), then every release/x.y.z.
+export function branchesToScan(input: {
+  preferred: string;
+  repoDefault: string | null;
+  branchNames: string[];
+  isRelease: (name: string) => boolean;
+}): string[] {
+  const working = input.branchNames.includes(input.preferred) ? input.preferred : input.repoDefault;
+  const releases = input.branchNames.filter((name) => input.isRelease(name) && name !== working).sort((left, right) => left.localeCompare(right));
+  return working ? [working, ...releases] : releases;
+}
+
 export function isMergeCommit(input: { parentCount: number; message: string }): boolean {
   if (input.parentCount > 1) return true;
   return /^merge(\s+remote-tracking)?\s+(branch|pull request)\b/i.test(input.message.trim());

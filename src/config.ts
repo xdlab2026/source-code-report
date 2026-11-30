@@ -30,10 +30,12 @@ export const configSchema = z.object({
   github: z.object({
     org: z.string().min(1),
     api_base: z.string().url().default("https://api.github.com"),
+    branch: z.string().min(1).default("main"),
   }),
   gitlab: z.object({
     base_url: z.string().url(),
     group: z.string().min(1),
+    branch: z.string().min(1).default("develop"),
   }),
   paths: z.object({
     aliases: z.string().default("people/aliases.yaml"),

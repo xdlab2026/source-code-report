@@ -71,7 +71,7 @@ describe("GitHub collector", () => {
     const commits = await collectGithub({
       http,
       token: "token",
-      org: "XDLAB-AI",
+      org: "XDLAB-AI", branch: "main",
       apiBase: "https://api.github.com",
       since: new Date(now.getTime() - day),
       until: now,
@@ -105,7 +105,7 @@ describe("GitHub collector", () => {
       if (parsed.pathname.endsWith("/pulls")) return json([]);
       throw new Error(`unexpected ${url}`);
     });
-    const base = { http, token: "token", org: "XDLAB-AI", apiBase: "https://api.github.com" };
+    const base = { http, token: "token", org: "XDLAB-AI", branch: "main", apiBase: "https://api.github.com" };
     await collectGithub({ ...base, since: new Date(now.getTime() - day), until: now });
     await collectGithub({ ...base, since: new Date(now.getTime() - 7 * day), until: now });
     expect(seen[0]).toBe(new Date(now.getTime() - day).toISOString());
@@ -115,15 +115,15 @@ describe("GitHub collector", () => {
   it("throws on auth and rate limit instead of returning an empty window", async () => {
     const http = recorded(() => json({ message: "Bad credentials" }, 401));
     await expect(
-      collectGithub({ http, token: "nope", org: "XDLAB-AI", apiBase: "https://api.github.com", since: now, until: now }),
+      collectGithub({ http, token: "nope", org: "XDLAB-AI", branch: "main", apiBase: "https://api.github.com", since: now, until: now }),
     ).rejects.toBeInstanceOf(CollectorError);
     await expect(
-      collectGithub({ http, token: "nope", org: "XDLAB-AI", apiBase: "https://api.github.com", since: now, until: now }),
+      collectGithub({ http, token: "nope", org: "XDLAB-AI", branch: "main", apiBase: "https://api.github.com", since: now, until: now }),
     ).rejects.toThrow(/authentication failed/i);
 
     const limited = recorded(() => json({ message: "API rate limit exceeded" }, 403, { "x-ratelimit-remaining": "0" }));
     await expect(
-      collectGithub({ http: limited, token: "t", org: "XDLAB-AI", apiBase: "https://api.github.com", since: now, until: now }),
+      collectGithub({ http: limited, token: "t", org: "XDLAB-AI", branch: "main", apiBase: "https://api.github.com", since: now, until: now }),
     ).rejects.toThrow(/rate limit/i);
   });
 
@@ -140,7 +140,7 @@ describe("GitHub collector", () => {
     const commits = await collectGithub({
       http,
       token: "t",
-      org: "XDLAB-AI",
+      org: "XDLAB-AI", branch: "main",
       apiBase: "https://api.github.com",
       since: new Date(now.getTime() - day),
       until: now,

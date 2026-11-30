@@ -72,7 +72,7 @@ describe("GitLab collector", () => {
       http,
       token: "gl",
       baseUrl: "https://gitlab.com",
-      group: "vgh-code/XdLabsAI-G42",
+      group: "vgh-code/XdLabsAI-G42", branch: "develop",
       since,
       until: now,
     });
@@ -133,7 +133,7 @@ describe("GitLab collector", () => {
       http,
       token: "gl",
       baseUrl: "https://gitlab.com",
-      group: "vgh-code/XdLabsAI-G42",
+      group: "vgh-code/XdLabsAI-G42", branch: "develop",
       since,
       until: now,
     });
@@ -163,7 +163,7 @@ describe("GitLab collector", () => {
       if (parsed.pathname.endsWith("/merge_requests")) return json([]);
       throw new Error(`unexpected ${url}`);
     });
-    const base = { http, token: "gl", baseUrl: "https://gitlab.com", group: "vgh-code/XdLabsAI-G42" };
+    const base = { http, token: "gl", baseUrl: "https://gitlab.com", group: "vgh-code/XdLabsAI-G42", branch: "develop" };
     await collectGitlab({ ...base, since, until: now });
     await collectGitlab({ ...base, since: new Date(now.getTime() - 7 * day), until: now });
     expect(seen[0]).toBe(since.toISOString());
