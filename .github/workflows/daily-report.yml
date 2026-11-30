@@ -16,6 +16,16 @@ on:
         options:
           - 7d
           - 24h
+      since:
+        description: "Optional explicit start, ISO 8601 (e.g. 2026-11-23T00:00:00+04:00). Set with until; overrides window."
+        required: false
+        default: ""
+        type: string
+      until:
+        description: "Optional explicit end, ISO 8601 (e.g. 2026-11-30T00:00:00+04:00). Set with since."
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: read
@@ -49,6 +59,8 @@ jobs:
       - name: Run report
         env:
           WINDOW_OVERRIDE: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.window || 'config' }}
+          SINCE_OVERRIDE: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.since || '' }}
+          UNTIL_OVERRIDE: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.until || '' }}
           GH_READONLY_TOKEN: ${{ secrets.GH_READONLY_TOKEN }}
           GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -56,7 +68,9 @@ jobs:
         run: |
           set -euo pipefail
           args=(--deliver)
-          if [ "$WINDOW_OVERRIDE" = "24h" ] || [ "$WINDOW_OVERRIDE" = "7d" ]; then
+          if [ -n "$SINCE_OVERRIDE" ] || [ -n "$UNTIL_OVERRIDE" ]; then
+            args+=(--since "$SINCE_OVERRIDE" --until "$UNTIL_OVERRIDE")
+          elif [ "$WINDOW_OVERRIDE" = "24h" ] || [ "$WINDOW_OVERRIDE" = "7d" ]; then
             args+=(--window "$WINDOW_OVERRIDE")
           else
             args+=(--scheduled)
