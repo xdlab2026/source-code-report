@@ -4,8 +4,10 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { repoRoot } from "../src/config.js";
 import type { HttpRequest } from "../src/http.js";
-import { runReport } from "../src/pipeline.js";
+import { makeRunKey, runReport } from "../src/pipeline.js";
+import { rememberReceipt } from "../src/receipts.js";
 import { formatDigest, GITLAB_OMITTED_NOTE } from "../src/report.js";
+import { resolveWindow } from "../src/window.js";
 import { json } from "./helpers.js";
 
 const now = new Date("2026-11-21T10:00:00.000Z");
@@ -36,6 +38,55 @@ describe("pipeline", () => {
         http: { request: () => Promise.reject(new Error("should not call the network")) },
       }),
     ).rejects.toThrow(/GH_READONLY_TOKEN/);
+  });
+
+  it("treats Sunday 20:17 UTC as Monday for the scheduled gate", async () => {
+    await expect(
+      runReport({
+        scheduled: true,
+        now: new Date("2026-12-13T20:17:00.000Z"),
+        env: {},
+        stateDir: tempDir(),
+        outDir: tempDir(),
+        http: { request: () => Promise.reject(new Error("should not call the network")) },
+      }),
+    ).rejects.toThrow(/GH_READONLY_TOKEN/);
+  });
+
+  it("keeps one receipt when a scheduled week starts hours late", async () => {
+    const prompt = new Date("2026-12-13T23:17:00.000Z");
+    const delayed = new Date("2026-12-14T04:46:00.000Z");
+    const pinned = resolveWindow({ preset: "7d", now: prompt, scheduledWeek: true });
+    const stateDir = tempDir();
+    rememberReceipt(
+      stateDir,
+      makeRunKey({
+        preset: pinned.preset,
+        since: pinned.since,
+        until: pinned.until,
+        timezone: "Europe/Malta",
+        destination: "dm",
+        destinationId: "U0AFYENA7UJ",
+        bucket: false,
+      }),
+    );
+    const result = await runReport({
+      scheduled: true,
+      deliver: true,
+      now: delayed,
+      env: {},
+      stateDir,
+      outDir: tempDir(),
+      http: { request: () => Promise.reject(new Error("should not call the network")) },
+    });
+    expect(result.status).toBe("skipped");
+    expect(result.log.duplicate).toBe(true);
+    expect(result.log.window).toEqual({
+      preset: "7d",
+      since: "2026-12-06T20:00:00.000Z",
+      until: "2026-12-13T20:00:00.000Z",
+      phrase: "last week",
+    });
   });
 
   it("skips a weekly cadence on the wrong weekday without calling collectors", async () => {

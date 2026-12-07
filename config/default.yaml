@@ -4,7 +4,8 @@ report:
   window: 7d # 24h | 7d
   cadence: weekly # daily | weekly
   timezone: Europe/Malta
-  # When cadence is weekly, a scheduled tick runs only on this weekday in timezone.
+  # Digest clock. The scheduled weekly gate checks weekly_weekday in Asia/Dubai,
+  # and a scheduled 7d run ends at Monday 00:00 there rather than at run time.
   weekly_weekday: Mon
 
 slack:

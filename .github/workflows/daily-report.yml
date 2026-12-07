@@ -2,10 +2,12 @@ name: Weekly engineering report
 
 on:
   schedule:
-    # Monday 00:00 UTC. That is 04:00 in Asia/Dubai (UTC+4, no daylight saving).
-    # In Europe/Malta this is 01:00 Monday in winter and 02:00 Monday in summer,
-    # so the weekly weekday gate still opens.
-    - cron: "0 0 * * 1"
+    # Sunday 23:17 UTC = Monday 03:17 Asia/Dubai (UTC+4, no daylight saving).
+    # Minute 17 stays off the top of the hour, which is when GitHub delays schedules.
+    # The weekday gate checks Monday in Asia/Dubai, which this instant already is.
+    # The scheduled window ends at Monday 00:00 Asia/Dubai, not when the runner
+    # starts, so a delay of several hours still covers that same week.
+    - cron: "17 23 * * 0"
   workflow_dispatch:
     inputs:
       window:

@@ -27,7 +27,7 @@ import { renderPdf, renderReportHtml } from "./report-pdf.js";
 import { buildReport, GITLAB_OMITTED_NOTE, renderMarkdown, type Report } from "./report.js";
 import { deliverSlack, findExistingDelivery } from "./slack.js";
 import { buildChangeUnits } from "./units.js";
-import { hourBucket, resolveWindow, shouldRunScheduled, type TimeWindow } from "./window.js";
+import { hourBucket, resolveWindow, SCHEDULE_TIMEZONE, shouldRunScheduled, type TimeWindow } from "./window.js";
 
 export interface RunOptions {
   configPath?: string;
@@ -115,7 +115,7 @@ export async function runReport(options: RunOptions = {}): Promise<RunResult> {
     const gate = shouldRunScheduled({
       cadence: config.report.cadence,
       weeklyWeekday: config.report.weekly_weekday,
-      timezone,
+      timezone: SCHEDULE_TIMEZONE,
       now,
     });
     if (!gate.run) {
@@ -127,12 +127,15 @@ export async function runReport(options: RunOptions = {}): Promise<RunResult> {
     }
   }
 
+  const rollingPreset = options.window ?? config.report.window;
+  const scheduledWeek = Boolean(options.scheduled && !options.since && !options.until && rollingPreset === "7d");
   const timeWindow = resolveWindow({
     preset: config.report.window,
     now,
     override: options.window,
     since: options.since,
     until: options.until,
+    scheduledWeek,
   });
   const destination = resolveDestination(config.slack.destination, config.slack.user_id, config.slack.channel_id);
   const runKey = makeRunKey({
@@ -142,7 +145,9 @@ export async function runReport(options: RunOptions = {}): Promise<RunResult> {
     timezone,
     destination: destination.type,
     destinationId: destination.id,
-    bucket: !options.since && !options.until,
+    // A pinned week is the same instants whenever the runner starts, so the
+    // receipt stores those instants. A rolling window still shares one hour.
+    bucket: !scheduledWeek && !options.since && !options.until,
   });
   const release = acquireRunLock(stateDir, runKey);
   let identityText = "";

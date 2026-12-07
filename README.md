@@ -41,8 +41,8 @@ The checked-in defaults are a weekly run covering the last week. Switching the w
 
 Other keys you will actually touch:
 
-- `report.timezone` is `Europe/Malta`. Windows are durations ending at run time, not calendar days. The timezone is used for the digest clock, the weekly weekday, and the idempotency hour.
-- `report.weekly_weekday` is `Mon`. A scheduled weekly run posts only on that weekday in `report.timezone`.
+- `report.timezone` is `Europe/Malta`. It formats the digest clock. A manual or local window is a duration ending at run time, not a calendar day. A scheduled weekly run is pinned instead: Monday 00:00 Asia/Dubai of the current week, back seven days, including when GitHub starts the job late. The receipt for that pinned week stores those two instants. A rolling window still shares one hour in this timezone.
+- `report.weekly_weekday` is `Mon`. A scheduled weekly run posts only when that weekday is current in Asia/Dubai.
 - `llm.model` is the Anthropic API model id (`claude-sonnet-5-5`, Claude Sonnet 5.5).
 - `llm.max_cost_usd` is `null`, so there is no cap. Set a number to abort before Slack if the estimated cost is higher. The prices in config are estimates for the log, not an invoice.
 - Prompts are [`prompts/classify.md`](prompts/classify.md) and [`prompts/narrative.md`](prompts/narrative.md).
@@ -140,7 +140,7 @@ npm run report -- --window 24h --deliver
 
 `--window` is `24h` or `7d` and ends at the current time. `7d` is described as last week. `24h` is the past 24 hours. `--since` and `--until` together are an explicit range (both required). `--deliver` posts. `--force` posts even if this window was already delivered. `--config path` loads another YAML file.
 
-A manual run ignores `report.cadence`, so you can produce last week's digest on a Tuesday without waiting for Monday. `--scheduled` is what the weekly job passes so the cadence gate applies.
+A manual run ignores `report.cadence`, so you can produce a digest on a Tuesday without waiting for Monday. `--window` and `--since`/`--until` still end where you set them. `--scheduled` is what the weekly job passes: the Asia/Dubai weekday gate applies, and a `7d` window is the Dubai week ending Monday 00:00 rather than the run time.
 
 The PDF is the report. It has three sections:
 
@@ -164,9 +164,11 @@ The Slack message is a short summary: the window, the narrative, one line of cou
 
 The job is a GitHub Actions workflow in this repo: [`.github/workflows/daily-report.yml`](.github/workflows/daily-report.yml). The file name is unchanged. The Actions title is **Weekly engineering report**.
 
-- Cron `0 0 * * 1` UTC, Monday. That is **04:00 Asia/Dubai** (UTC+4, no daylight saving). In Europe/Malta it is 01:00 Monday in winter and 02:00 Monday in summer, so the weekly gate still opens.
-- `report.cadence` is `weekly`, so a scheduled tick posts only on `report.weekly_weekday` (Monday) in Europe/Malta. `report.window` is `7d`.
-- **Run workflow** in the Actions tab. The default window is `7d`. `24h` is still an option. A manual run does not wait for Monday.
+- Cron `17 23 * * 0` UTC. That is Sunday 23:17 UTC, **Monday 03:17 Asia/Dubai** (UTC+4, no daylight saving). The minute is off the hour, which is when GitHub delays schedules.
+- The weekday gate checks Monday in Asia/Dubai. At 23:17 UTC on Sunday it is already Monday there (03:17).
+- A scheduled `7d` run covers the seven days ending Monday 00:00 Asia/Dubai. The end is that midnight, not the moment the runner starts. A job delayed by several hours reports the same week, and the Slack receipt is that window, so the late run does not post again.
+- `report.cadence` is `weekly`. `report.window` is `7d`.
+- **Run workflow** in the Actions tab. The default window is `7d` and ends at run time. `24h` is still an option. `since` and `until` are an explicit range. A manual run does not wait for Monday and does not pin the window.
 - A concurrency group stops two hosted runs from overlapping. A second run for the same window sees the Slack `report-key` (last 100 messages) or `state/delivered.json` and does not post again. The workflow restores `state/` from the Actions cache as a backup. On a fresh runner the Slack history is the source of truth, which is why `im:history` and `channels:history` are required.
 - If a post succeeds and the PDF upload then fails, a retry will see the key and skip. Re-send with `--force` if you need the file.
 - A lock file under `state/` blocks a second local process for the same key. Locks older than six hours are treated as stale.
@@ -192,6 +194,6 @@ LLM budget: still open. `llm.max_cost_usd` is unset, so a run will not stop itse
 | Report, digest, CSV | `test/report.test.ts` |
 | PDF sections and effort shares | `test/report-pdf.test.ts` |
 | Slack DM, channel, duplicate, failures | `test/slack.test.ts` |
-| Window, Malta weekday, overlap lock | `test/window.test.ts` |
+| Window, Dubai weekday gate, overlap lock | `test/window.test.ts` |
 | Full pipeline on mocks | `test/pipeline.test.ts` |
 | Eval set | `test/eval.test.ts`, `npm run eval` |
